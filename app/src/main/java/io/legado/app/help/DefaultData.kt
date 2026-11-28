@@ -1,6 +1,7 @@
 package io.legado.app.help
 
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.DictRule
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.data.entities.KeyboardAssist
@@ -40,6 +41,11 @@ object DefaultData {
                 LocalConfig::markRssSourcesUpToDate
             )
             migrate(LocalConfig.needUpDictRule, ::importDefaultDictRules, LocalConfig::markDictRuleUpToDate)
+            migrate(
+                LocalConfig.needUpBookSources,
+                ::importDefaultBookSources,
+                LocalConfig::markBookSourcesUpToDate
+            )
         }.onError {
             it.printOnDebug()
         }
@@ -47,7 +53,8 @@ object DefaultData {
 
     private val hasPendingMigration: Boolean
         get() = LocalConfig.needUpHttpTTS || LocalConfig.needUpTxtTocRule ||
-                LocalConfig.needUpRssSources || LocalConfig.needUpDictRule
+                LocalConfig.needUpRssSources || LocalConfig.needUpDictRule ||
+                LocalConfig.needUpBookSources
 
     private fun migrate(needed: Boolean, import: () -> Unit, mark: () -> Unit) {
         if (!needed) return
@@ -122,6 +129,18 @@ object DefaultData {
                 .readBytes()
         )
         GSON.fromJsonArray<KeyboardAssist>(json).getOrThrow()
+    }
+
+    val bookSources: List<BookSource> by lazy {
+        val json = String(
+            appCtx.assets.open("defaultData/bookSources.json")
+                .readBytes()
+        )
+        GSON.fromJsonArray<BookSource>(json).getOrThrow()
+    }
+
+    fun importDefaultBookSources() {
+        appDb.bookSourceDao.insert(*bookSources.toTypedArray())
     }
 
     fun importDefaultHttpTTS() {

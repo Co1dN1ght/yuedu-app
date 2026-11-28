@@ -49,6 +49,7 @@ import io.legado.app.help.AppWebDav
 import io.legado.app.help.CrashHandler
 import io.legado.app.help.DefaultData
 import io.legado.app.help.DispatchersMonitor
+import io.legado.app.help.copyBundledFonts
 import io.legado.app.help.LifecycleHelp
 import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.help.book.BookHelp
@@ -189,6 +190,10 @@ class App : Application(), SingletonImageLoader.Factory {
         // 并发、先后不确定；现在 DefaultData 自己判断是否有待迁移项，不再依赖
         // LocalConfig.versionCode，这里只做只读判断，数据导入仍在内部异步执行。
         DefaultData.upVersion()
+        // 内置字体搬运到用户字体目录：异步执行，同名文件存在即跳过
+        Coroutine.async {
+            copyBundledFonts(this@App)
+        }
         Coroutine.async {
             get<BackupSettingsGateway>().settings
                 .map {

@@ -9,7 +9,7 @@ import subprocess
 import tomllib
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).absolute().parents[1]
 REPOSITORY = ROOT / "build/ui-forks/maven"
 FORKS = (
     ("coui", "io.github.itoseo", ("coui", "coui-material3", "coui-icons")),

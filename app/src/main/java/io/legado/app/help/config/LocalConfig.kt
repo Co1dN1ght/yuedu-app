@@ -23,6 +23,7 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
     private const val versionCodeKey = "appVersionCode"
 
     // 内置默认数据的当前版本号，随 assets/defaultData 内容变更而递增
+    private const val BOOK_SOURCES_VERSION = 1
     private const val HTTP_TTS_VERSION = 6
     private const val TXT_TOC_RULE_VERSION = 4
     private const val RSS_SOURCE_VERSION = 6
@@ -115,6 +116,11 @@ by appCtx.getSharedPreferences("local", Context.MODE_PRIVATE) {
 
     val needUpDictRule: Boolean
         get() = getInt("needUpDictRule", 0) < DICT_RULE_VERSION
+
+    val needUpBookSources: Boolean
+        get() = getInt("bookSourcesVersion", 0) < BOOK_SOURCES_VERSION
+
+    fun markBookSourcesUpToDate() = markDefaultDataVersion("bookSourcesVersion", BOOK_SOURCES_VERSION)
 
     fun markHttpTTSUpToDate() = markDefaultDataVersion("httpTtsVersion", HTTP_TTS_VERSION)
 

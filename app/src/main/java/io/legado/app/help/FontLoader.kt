@@ -37,6 +37,38 @@ internal fun listFontFilesInDir(dir: File): List<File>? =
  */
 fun fontDir(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, "font") }
 
+/** 内置阅读字体的资产目录（打包在 APK 里，首次启动搬运到用户字体目录）。 */
+private const val BUNDLED_FONT_ASSET_DIR = "fonts/reading"
+
+/**
+ * 把 [BUNDLED_FONT_ASSET_DIR] 里的内置字体搬运到用户字体目录，
+ * 让它们直接出现在阅读字体选择器里。
+ *
+ * 同名且非空的文件直接跳过，因此重复调用无副作用，用户删除某款后也不会被强行塞回；
+ * 首次启动要搬运数百 MB，调用方应放在后台线程。
+ */
+fun copyBundledFonts(context: Context) {
+    val dir = fontDir(context) ?: return
+    val names = runCatching { context.assets.list(BUNDLED_FONT_ASSET_DIR) }.getOrNull() ?: return
+    if (names.isEmpty()) return
+    if (!dir.isDirectory && !dir.mkdirs()) {
+        AppLog.put("创建字体目录失败: $dir")
+        return
+    }
+    names.forEach { name ->
+        if (!isFontFileName(name)) return@forEach
+        val target = File(dir, name)
+        if (target.isFile && target.length() > 0) return@forEach
+        runCatching {
+            context.assets.open("$BUNDLED_FONT_ASSET_DIR/$name").use { input ->
+                target.outputStream().use(input::copyTo)
+            }
+        }.onFailure {
+            AppLog.put("内置字体搬运失败: $name", it)
+        }
+    }
+}
+
 /**
  * 已配置的字体文件夹的读取结果。UI 依赖它区分“空目录”和“读不了”，
  * 避免用户什么都看不到却没有任何解释。

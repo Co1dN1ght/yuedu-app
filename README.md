@@ -1,119 +1,73 @@
-# Legado with MD3
+# 阅读 · 自用定制版
 
-<p align="left">
-  <a href="https://github.com/HapeLee/legado-with-MD3">简体中文</a> ｜ 
-  <a href="https://github.com/HapeLee/legado-with-MD3/blob/main/English.md">English</a>
-</p>
+基于 **Legado with MD3** 的纯个人自用深度定制版,内置经过深度质检的精选书源与全套开源阅读字体,开箱即搜即读。
 
-## 📖 介绍
+> ⚠️ **仅供个人本地学习研究使用,不分发、不商用。** 本项目不存储任何小说/漫画内容,仅包含指向第三方网站的解析规则;全部代码遵循上游 **GPL-3.0** 许可(见 [LICENSE](LICENSE))。如需使用原版,请访问上游仓库。
 
-**Legado with MD3** 是基于开源项目 [阅读 (Legado)](https://github.com/gedoor/legado) 开发的 Material
-Design 3 风格重构版本。
+## 相对上游的定制内容
 
-本项目在对 UI 进行重绘的基础上，加入了多项分支独有功能，并正在逐步从传统 View 迁移至 Jetpack Compose
-框架，目标是提供更加现代、流畅且一致的阅读体验。
+| 定制 | 说明 |
+|---|---|
+| **内置精选书源 600 条** | 来自 43 个上游仓库的聚合去重池,经硬性质检(剔除缺正文规则/无入口/测试占位/上游标死源)后按质量分排序;首启自动导入 |
+| **内置 TTS 朗读源 545 条** | HTTP TTS 在线朗读引擎,首启自动导入 |
+| **内置 RSS 订阅源 200 条** | 精选订阅,首启自动导入 |
+| **内置 27 款开源阅读字体** | 霞鹜文楷全系 / 屏幕阅读版 / GB 版、芫荽、霞鹜新晰黑、思源宋体 SC 全权重;首启自动搬运至字体目录,字体选择器直接可选 |
+| **书源质检与更新管线** | `按 bookSourceUrl 去重 → 硬性剔除劣质 → 质量分降序 → customOrder 重编`,配套一键更新脚本与 GitHub 分发仓库 |
+| **界面定制** | 应用名「阅读」,定制图标 |
 
----
+其余功能与上游完全一致(MD3 设计、预测性返回、漫画 AI 翻译、有声书等),详见上游仓库说明。
 
-## ✨ 分支特性
+## 书源分发与更新
 
-相比于官方版本，本项目具有以下独有特性：
-
-* **全新主题：** 全新 Material Design 3 设计界面，支持 **预测性返回手势** 与 **共享元素动画**。
-* **阅读界面：** 更加个性化的阅读界面与菜单配置。
-* **阅读记录：** 提供详尽的阅读记录，支持 **时间轴** 与 **章节维度** 统计。
-* **体验增强：** 更健全的 **漫画阅读** 、 **有声书** 与 **发现** 等界面体验。
-* **书架布局：** 更多的书架布局选择，针对 **平板端** 进行了专门的界面优化。
-* **实用功能：** 新增书籍备注、智能伴生分组（自动归类已读/未读），支持**手柄**上下**翻页**。
-
----
-
-## 🛠️ 核心功能
-
-1. **多格式支持：** 支持本地 TXT、EPUB 阅读，智能扫描本地文件。
-2. **高度自定义：** 切换字体、背景、行距、段距、加粗、简繁转换等。
-3. **净化替换：** 强力去除广告，替换正文内容。
-4. **翻页模式：** 覆盖、仿真、滑动、滚动等多种模式随心切换。
-5. **完全开源：** 无广告，持续迭代优化。
-
----
+- 书源合集仓库:**[Co1dN1ght/yuedu-shuyuan](https://github.com/Co1dN1ght/yuedu-shuyuan)**(小文件走 jsDelivr,全量大文件走 Release)
+- 本机一键更新管线:重聚合 43 个上游仓库 → 质检去重 → 推送 GitHub;手机端在「订阅」页一键拉取
 
 ## 从源码构建
 
-首次检出后运行 `git submodule update --init modules/miuix modules/coui modules/mochi`。使用 JDK 21、Python 3.11+，在 `local.properties` 配置 `sdk.dir` 或设置 `ANDROID_HOME`，安装 Android 36、37.0、37.1 平台后执行：
+要求 JDK 21、Python 3.11+、Android SDK(平台 36 / 37.x):
 
 ```shell
+git submodule update --init modules/miuix modules/coui modules/mochi
 python scripts/prepare-ui-forks.py
+./gradlew assembleAppComicRelease -PenableAbiSplits=false \
+  -PRELEASE_STORE_FILE=<密钥路径> -PRELEASE_STORE_PASSWORD=<密码> \
+  -PRELEASE_KEY_ALIAS=<别名> -PRELEASE_KEY_PASSWORD=<密码> \
+  --no-configuration-cache
 ```
 
-这会将固定提交的 COUI、Mochi 构建到本项目 `build/ui-forks/maven`，随后可照常运行 Gradle；Miuix 继续通过 `includeBuild` 编译。GitHub 的验证、Release 和手动 APK 工作流自动执行相同步骤，不需要 Maven 发布凭据。具体更新流程见 [UI fork 构建说明](docs/dev/ui-fork-builds.md)。
+注意:**项目路径不要包含非 ASCII 字符**(AGP 会拒绝;若必须,可加 `android.overridePathCheck=true`,但 Windows 下不保证一切正常);`GRADLE_USER_HOME` 建议与项目同盘(KSP 在 Windows 跨盘符会失败);`clean` 会删除 `build/ui-forks/maven`,之后需重跑 `prepare-ui-forks.py`。
 
-## 💬 交流
+## 致谢
 
-* **Telegram 群组：** [Legado with MD3](https://t.me/materado)
-* **版本发布：**
-  最新版本会自动发布至群组，也可在 [GitHub Releases](https://github.com/HapeLee/legado-with-MD3/releases)
-  下载。
+本项目站在以下巨人的肩膀上,深深致谢:
 
----
+### 核心上游
 
-## ❤️ 致谢
+- **[gedoor/legado](https://github.com/gedoor/legado)** —— 「阅读 3.0」本尊,一切的原点
+- **[HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3)** —— 本仓库的直接上游:Material Design 3 重构、Jetpack Compose 迁移与大量体验增强
+- [Luoyacheng/yuedu](https://github.com/Luoyacheng/yuedu) · [rimvoid/legado](https://github.com/rimvoid/legado) —— 上游分支的扩展功能来源
 
-感谢以下优秀开源项目提供的灵感与技术支持：
+### UI 库
 
-* [gedoor/legado](https://github.com/gedoor/legado) (这个项目最吊的老爹)
-* [Luoyacheng/legado](https://github.com/Luoyacheng/legado) (提供了更多的扩展功能)
-* [rimvoid/legado](https://github.com/rimvoid/legado) (提供了更多的扩展功能)
-* [ItosEO/COUI-Kit](https://github.com/ItosEO/COUI-Kit) (使用 Compose 复刻和优化 ColorOS 17 UI 风格的UI库)
-* [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) (使用 Compose 复刻和优化 HyperOS 4 UI 风格的UI库)
-* [feice11/mochi-compose](https://github.com/feice11/mochi-compose) (软、弹、跟手的 Jetpack Compose 组件库)
-* [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (适用于 Compose Multiplatform 的可自定义 Liquid Glass 特效库)
-* [komikku-app/komikku](https://github.com/komikku-app/komikku) (提供了界面灵感与漫画相关实现参考)
-* [FoedusProgramme/Gramophone](https://github.com/FoedusProgramme/Gramophone) (提供了界面灵感)
-* [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor) (基于 Jetpack Compose
-  优秀的取色实现)
-* [Calvin-LL/Reorderable](https://github.com/Calvin-LL/Reorderable) (基于 Jetpack Compose
-  优秀的拖动排序实现)
-* 以及更多开源项目...
+- [ItosEO/COUI-Kit](https://github.com/ItosEO/COUI-Kit) —— Compose 复刻 ColorOS 17 风格
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) —— HyperOS 风格 Compose 组件库
+- [feice11/mochi-compose](https://github.com/feice11/mochi-compose) —— 软弹跟手的 Compose 动效组件
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) · [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor) · [Calvin-LL/Reorderable](https://github.com/Calvin-LL/Reorderable)
 
-## ⚠️ 用户协议与免责声明
+### 字体(均为 SIL OFL / 开源许可)
 
-> **【特别提示】**
-> 在下载、安装或使用本软件前，请您务必仔细阅读并充分理解本协议及免责声明的全部内容。您一旦下载、安装或使用本软件，即视为已阅读、理解并同意接受本声明的全部内容。
-> 联系方式：kudomagaz@gmail.com
+- **[lxgw](https://github.com/lxgw)** —— 霞鹜文楷全系(标准 / 屏幕阅读版 / GB / 等宽)、霞鹜新晰黑
+- **[ButTaiwan](https://github.com/ButTaiwan)** —— 芫荽(台湾教育部标准楷书)
+- **[Adobe + Google](https://github.com/adobe-fonts/source-han-serif)** —— 思源宋体
 
-### 一、软件性质说明
+### 书源来源(43 个聚合仓库的代表性致谢)
 
-1. 本软件是一款用户可配置的本地化网页内容浏览工具，提供网页访问、内容解析、文本提取、阅读排版与数据管理等技术功能。
-2. 本软件默认状态下不预置、不内置、不提供任何第三方网站内容、数据资源或解析规则。
-3. 本软件开发者不提供任何内容运营、内容存储、内容发布或内容传播服务。
-4. 用户可基于自身需求，自行配置或导入第三方规则，以实现对公开网页内容的个性化浏览与处理。
+[ZGQ-inc/source](https://github.com/ZGQ-inc/source) · [shidahuilang/shuyuan-bak](https://github.com/shidahuilang/shuyuan-bak) · [tickmao/Novel](https://github.com/tickmao/Novel) · [Luoyacheng/yuedu](https://github.com/Luoyacheng/yuedu) · [jiwangyihao/source-j-legado](https://github.com/jiwangyihao/source-j-legado) · [liufuyou/read](https://github.com/liufuyou/read) · [XIU2/Yuedu](https://github.com/XIU2/Yuedu) · [aoaostar/legado](https://github.com/aoaostar/legado) · [scaryburial/legado-book-sources](https://github.com/scaryburial/legado-book-sources) · [farfarfun-read/funread-cache](https://github.com/farfarfun-read/funread-cache) · [GEd520/legado-sources](https://github.com/GEd520/legado-sources) · [cjj200011222/legado-booksource](https://github.com/cjj200011222/legado-booksource) · [ll1791/YueDu-ShuYuan](https://github.com/ll1791/YueDu-ShuYuan) · [DowneyRem/PixivSource](https://github.com/DowneyRem/PixivSource) 等
 
-### 二、用户行为与规则说明
+> 书源均为社区公开分享的解析规则,版权归原作者/整理者所有;若涉及侵权请联系对应仓库处理。
 
-1. 用户可自行创建、编辑、导入或使用第三方分享的解析规则（以下简称"规则"）。
-2. 相关规则仅用于定义网页内容的获取、提取与显示方式，其来源、合法性、准确性与适用性均由用户自行判断并承担责任。
-3. 用户使用规则访问第三方网站时，相关网络请求由用户设备直接向目标网站发起并接收数据。本软件仅提供本地解析与展示能力，不对第三方网站内容进行修改、编辑或再分发。
-4. 用户应遵守所在地法律法规、网络安全要求以及相关网站的服务协议与版权规范，不得利用本软件从事侵犯知识产权、非法传播、未授权数据获取、破坏网络服务或其他违法违规行为。
+## 许可
 
-### 三、第三方内容与社区说明
-
-1. 任何由第三方建立或维护的规则分享平台、论坛、交流群组、网站或其他社区，均属于独立运营的第三方平台，与本软件开发者无隶属关系。
-2. 开发者不参与第三方规则、内容或社区的制作、发布、运营、维护与传播行为，亦不对相关内容承担主动审查义务。
-3. 用户因使用第三方规则或访问第三方网站而产生的风险，包括但不限于版权纠纷、数据安全风险、网络访问风险或其他法律风险，应由相关行为主体依法承担相应责任。
-
-### 四、隐私与数据说明
-
-1. 本软件主要功能运行于用户本地设备，不设立用于提供网页内容服务的自有内容服务器。
-2. 本软件不会主动收集、上传或存储用户的阅读内容、规则列表、浏览记录或其他个人隐私数据。
-3. 为提升软件稳定性与兼容性，本软件可能集成第三方统计或崩溃分析服务（如 Firebase Crashlytics
-   等），用于收集匿名化的崩溃日志、性能信息及基础设备信息。
-4. 部分网络、存储或同步权限，仅用于实现用户主动启用的本地备份、WebDAV 同步或跨设备数据同步等功能。
-
-### 五、知识产权保护
-
-1. 开发者尊重并保护知识产权权利人的合法权益，并反对任何侵犯著作权、商标权或其他合法权益的行为。
-2. 用户应确保其使用本软件获取、处理或访问相关内容的行为符合适用法律法规及权利要求。
-3. 若权利人认为某些第三方规则存在涉嫌侵权情形，可依法向相关内容实际托管方主张权利。
-4. 权利人亦可向开发者提交包含身份证明、权属证明、具体规则信息及相关说明的有效通知。开发者将在合理技术能力范围内，对涉嫌违规规则采取必要处理措施。
-
+- 代码:遵循上游 **GPL-3.0**([LICENSE](LICENSE))
+- 字体:各随其源,均为 SIL OFL 1.1 等开源许可
+- 本仓库内容(含书源 JSON)仅供个人学习研究,禁止任何形式的分发与商用
