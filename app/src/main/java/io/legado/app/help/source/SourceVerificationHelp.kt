@@ -12,17 +12,20 @@ import io.legado.app.ui.main.MainActivity
 import io.legado.app.utils.isMainThread
 import io.legado.app.utils.startActivity
 import io.legado.app.utils.toastOnUi
+import kotlinx.coroutines.ensureActive
 import org.koin.core.context.GlobalContext
 import splitties.init.appCtx
 import java.util.concurrent.locks.LockSupport
-import kotlin.time.Duration.Companion.minutes
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * 源验证
  */
 object SourceVerificationHelp {
 
-    private val waitTime = 1.minutes.inWholeNanoseconds
+    // 只做短间隔轮询：等待用户验证时也能及时响应协程取消，避免停止搜索后线程卡死。
+    private const val WAIT_INTERVAL_NANOS = 100_000_000L
 
     private val otherSettingsGateway by lazy {
         GlobalContext.get().get<OtherSettingsGateway>()
@@ -31,10 +34,17 @@ object SourceVerificationHelp {
     private val isBrowserBlocked: Boolean
         get() = otherSettingsGateway.currentSettings.blockSourceBrowser
 
-    private fun notifyBrowserBlocked(source: BaseSource) {
-        AppLog.putDebug("已阻止书源「${source.getTag()}」打开内置浏览器")
-        appCtx.toastOnUi(R.string.block_source_browser_error)
+    private fun notifyInteractionBlocked(source: BaseSource, quiet: Boolean) {
+        AppLog.putDebug("已阻止书源「${source.getTag()}」弹出内置浏览器或验证窗口")
+        if (!quiet) {
+            appCtx.toastOnUi(R.string.block_source_browser_error)
+        }
     }
+
+    private fun blockedError(): String = appCtx.getString(R.string.block_source_browser_error)
+
+    private fun hasNoInteraction(coroutineContext: CoroutineContext): Boolean =
+        coroutineContext[NoSourceInteractionKey] != null
 
     private fun getVerificationResultKey(source: BaseSource) =
         getVerificationResultKey(source.getKey())
@@ -45,24 +55,46 @@ object SourceVerificationHelp {
      * 获取书源验证结果
      * 图片验证码 防爬 滑动验证码 点击字符 等等
      */
-    @Synchronized
     fun getVerificationResult(
         source: BaseSource?,
         url: String,
         title: String,
         useBrowser: Boolean,
         refetchAfterSuccess: Boolean = true,
-        html: String? = null
+        html: String? = null,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
     ): Pair<String, String> {
         source
             ?: throw NoStackTraceException("getVerificationResult parameter source cannot be null")
         require(url.length < 64 * 1024) { "getVerificationResult parameter url too long" }
-        check(!isMainThread) { "getVerificationResult must be called on a background thread" }
-        if (useBrowser && isBrowserBlocked) {
-            notifyBrowserBlocked(source)
-            throw NoStackTraceException(appCtx.getString(R.string.block_source_browser_error))
-        }
 
+        val noInteraction = hasNoInteraction(coroutineContext)
+        if (noInteraction || isBrowserBlocked) {
+            notifyInteractionBlocked(source, quiet = noInteraction)
+            throw NoStackTraceException(blockedError())
+        }
+        check(!isMainThread) { "getVerificationResult must be called on a background thread" }
+        return awaitVerificationResult(
+            source = source,
+            url = url,
+            title = title,
+            useBrowser = useBrowser,
+            refetchAfterSuccess = refetchAfterSuccess,
+            html = html,
+            coroutineContext = coroutineContext,
+        )
+    }
+
+    private fun awaitVerificationResult(
+        source: BaseSource,
+        url: String,
+        title: String,
+        useBrowser: Boolean,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+        coroutineContext: CoroutineContext,
+    ): Pair<String, String> {
+        coroutineContext.ensureActive()
         clearResult(source.getKey())
 
         if (!useBrowser) {
@@ -74,16 +106,17 @@ object SourceVerificationHelp {
                 IntentData.put(getVerificationResultKey(source), Thread.currentThread())
             }
         } else {
-            startBrowser(source, url, title, true, refetchAfterSuccess, html)
+            startBrowserInternal(source, url, title, true, refetchAfterSuccess, html)
         }
 
         var waitUserInput = false
         while (getResult(source.getKey()) == null) {
+            coroutineContext.ensureActive()
             if (!waitUserInput && html == null) {
                 AppLog.putDebug("等待返回验证结果...")
                 waitUserInput = true
             }
-            LockSupport.parkNanos(this, waitTime)
+            LockSupport.parkNanos(this, WAIT_INTERVAL_NANOS)
         }
         val result = getResult(source.getKey()) ?: throw NoStackTraceException("验证结果为空")
         clearResult(source.getKey())
@@ -101,14 +134,31 @@ object SourceVerificationHelp {
         title: String,
         saveResult: Boolean? = false,
         refetchAfterSuccess: Boolean? = true,
-        html: String? = null
+        html: String? = null,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
     ) {
         source ?: throw NoStackTraceException("startBrowser parameter source cannot be null")
         require(url.length < 64 * 1024) { "startBrowser parameter url too long" }
+
+        if (hasNoInteraction(coroutineContext)) {
+            notifyInteractionBlocked(source, quiet = true)
+            throw NoStackTraceException(blockedError())
+        }
         if (isBrowserBlocked) {
-            notifyBrowserBlocked(source)
+            notifyInteractionBlocked(source, quiet = false)
             return
         }
+        startBrowserInternal(source, url, title, saveResult, refetchAfterSuccess, html)
+    }
+
+    private fun startBrowserInternal(
+        source: BaseSource,
+        url: String,
+        title: String,
+        saveResult: Boolean?,
+        refetchAfterSuccess: Boolean?,
+        html: String?,
+    ) {
         IntentData.put(getVerificationResultKey(source), Thread.currentThread())
         appCtx.startActivity(
             MainActivity.createWebViewIntent(
@@ -117,7 +167,6 @@ object SourceVerificationHelp {
             )
         )
     }
-
 
     fun checkResult(sourceKey: String) {
         getResult(sourceKey) ?: setResult(sourceKey, "")

@@ -11,6 +11,7 @@ import io.legado.app.help.http.decompressed
 import io.legado.app.help.http.newCallResponseBody
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.help.http.text
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
@@ -85,7 +86,9 @@ class ImportBookshelfUseCase(
                     for (s in bookSourceParts) {
                         ensureActive()
                         val source = s.getBookSource() ?: continue
-                        foundBook = WebBook.preciseSearchAwait(source, name, author).getOrNull()
+                        foundBook = withContext(NoSourceInteraction) {
+                            WebBook.preciseSearchAwait(source, name, author).getOrNull()
+                        }
                         if (foundBook != null) break
                     }
                     if (foundBook != null) {

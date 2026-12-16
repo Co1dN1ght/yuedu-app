@@ -13,11 +13,13 @@ import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.domain.gateway.ReadSettingsGateway
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isLocal
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.model.ReadBook
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.mapAsync
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 data class ChangeSourceMigrationOptions(
@@ -137,7 +139,9 @@ class ChangeBookSourceUseCase(
                 skippedCount++
                 return@forEachIndexed
             }
-            val newBook = WebBook.preciseSearchAwait(source, book.name, book.author)
+            val newBook = withContext(NoSourceInteraction) {
+                WebBook.preciseSearchAwait(source, book.name, book.author)
+            }
                 .onFailure {
                     AppLog.put("搜索书籍出错\n${it.localizedMessage}", it, true)
                 }.getOrNull()
@@ -214,7 +218,9 @@ class ChangeBookSourceUseCase(
         oldBook: Book,
         source: BookSource,
     ): BatchChangeSourceCandidate? {
-        val newBook = WebBook.preciseSearchAwait(source, oldBook.name, oldBook.author)
+        val newBook = withContext(NoSourceInteraction) {
+            WebBook.preciseSearchAwait(source, oldBook.name, oldBook.author)
+        }
             .onFailure {
                 AppLog.put("搜索书籍出错\n${it.localizedMessage}", it, true)
             }.getOrNull() ?: return null

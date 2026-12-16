@@ -5,8 +5,11 @@ import io.legado.app.data.entities.BookSource
 import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.domain.model.settings.OtherSettings
 import io.legado.app.exception.NoStackTraceException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -75,6 +78,70 @@ class SourceVerificationHelpTest {
         worker.join(5_000)
 
         assertTrue(failure is NoStackTraceException)
+    }
+
+    @Test
+    fun `default settings block browser and verification dialogs`() {
+        gateway.state = OtherSettings()
+
+        SourceVerificationHelp.startBrowser(
+            source = source(),
+            url = "https://example.com/verify",
+            title = "Verify",
+        )
+
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity)
+        assertTrue(runCatching {
+            SourceVerificationHelp.getVerificationResult(
+                source = source(),
+                url = "https://example.com/verify",
+                title = "Verify",
+                useBrowser = false,
+            )
+        }.exceptionOrNull() is NoStackTraceException)
+    }
+
+    @Test
+    fun `no interaction context rejects all verification paths immediately`() {
+        gateway.state = OtherSettings(blockSourceBrowser = false)
+        val application = RuntimeEnvironment.getApplication()
+
+        runBlocking(Dispatchers.Default) {
+            assertTrue(runCatching {
+                withContext(NoSourceInteraction) {
+                    SourceVerificationHelp.getVerificationResult(
+                        source = source(),
+                        url = "https://example.com/verify",
+                        title = "Verify",
+                        useBrowser = true,
+                        coroutineContext = coroutineContext,
+                    )
+                }
+            }.exceptionOrNull() is NoStackTraceException)
+            assertTrue(runCatching {
+                withContext(NoSourceInteraction) {
+                    SourceVerificationHelp.getVerificationResult(
+                        source = source(),
+                        url = "https://example.com/captcha",
+                        title = "",
+                        useBrowser = false,
+                        coroutineContext = coroutineContext,
+                    )
+                }
+            }.exceptionOrNull() is NoStackTraceException)
+            assertTrue(runCatching {
+                withContext(NoSourceInteraction) {
+                    SourceVerificationHelp.startBrowser(
+                        source = source(),
+                        url = "https://example.com/verify",
+                        title = "Verify",
+                        coroutineContext = coroutineContext,
+                    )
+                }
+            }.exceptionOrNull() is NoStackTraceException)
+        }
+
+        assertNull(shadowOf(application).nextStartedActivity)
     }
 
     private fun source() = BookSource(

@@ -14,6 +14,7 @@ import io.legado.app.domain.gateway.CheckSourceSettingsGateway
 import io.legado.app.exception.ContentEmptyException
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.exception.TocEmptyException
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.help.source.exploreKinds
 import io.legado.app.model.webBook.WebBook
 import kotlinx.coroutines.TimeoutCancellationException
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.mozilla.javascript.WrappedException
 import java.net.InetSocketAddress
@@ -121,8 +123,10 @@ class BookSourceCheckRepository(
             BookSourceCheckStatus.Running,
         )
         val result = runCatching {
-            withTimeout(settings.timeoutMillis) {
-                checkSource(source, keyword, settings)
+            withContext(NoSourceInteraction) {
+                withTimeout(settings.timeoutMillis) {
+                    checkSource(source, keyword, settings)
+                }
             }
         }
         result.onSuccess {

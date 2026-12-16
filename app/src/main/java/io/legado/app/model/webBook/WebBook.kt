@@ -11,6 +11,7 @@ import io.legado.app.help.book.addType
 import io.legado.app.help.book.removeAllBookType
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.http.StrResponse
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.help.source.getBookType
 import io.legado.app.model.Debug
 import io.legado.app.model.analyzeRule.AnalyzeRule
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
@@ -43,7 +45,9 @@ object WebBook {
         executeContext: CoroutineContext = Dispatchers.Main,
     ): Coroutine<ArrayList<SearchBook>> {
         return Coroutine.async(scope, context, start = start, executeContext = executeContext) {
-            searchBookAwait(bookSource, key, page)
+            withContext(NoSourceInteraction) {
+                searchBookAwait(bookSource, key, page)
+            }
         }
     }
 
@@ -481,11 +485,13 @@ object WebBook {
     ): Result<Book> {
         return kotlin.runCatching {
             coroutineContext.ensureActive()
-            searchBookAwait(
-                bookSource, name,
-                filter = { fName, fAuthor, _ -> fName == name && fAuthor == author },
-                shouldBreak = { it > 0 }
-            ).firstOrNull()?.let { searchBook ->
+            withContext(NoSourceInteraction) {
+                searchBookAwait(
+                    bookSource, name,
+                    filter = { fName, fAuthor, _ -> fName == name && fAuthor == author },
+                    shouldBreak = { it > 0 }
+                )
+            }.firstOrNull()?.let { searchBook ->
                 coroutineContext.ensureActive()
                 return@runCatching searchBook.toBook()
             }

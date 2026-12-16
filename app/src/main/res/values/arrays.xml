@@ -294,38 +294,12 @@
 	</string-array>
 
 
-	<string-array name="default_app_variant">
-		<item>@string/official_version</item>
-		<item>@string/beta_release_version</item>
-		<item>@string/all_version</item>
-		<item>@string/beta_releaseA_version</item>
-	</string-array>
-
 	<string-array name="default_home_page_value">
 		<item>home</item>
 		<item>bookshelf</item>
 		<item>explore</item>
 		<item>rss</item>
 		<item>my</item>
-	</string-array>
-
-	<string-array name="default_app_variant_value">
-		<item>official_version</item>
-		<item>beta_release_version</item>
-		<item>all_version</item>
-		<item>beta_releaseA_version</item>
-	</string-array>
-
-	<string-array name="update_endpoint">
-		<item>@string/update_endpoint_auto</item>
-		<item>@string/update_endpoint_github</item>
-		<item>@string/update_endpoint_mirror</item>
-	</string-array>
-
-	<string-array name="update_endpoint_value">
-		<item>auto</item>
-		<item>github</item>
-		<item>mirror</item>
 	</string-array>
 
 	<string-array name="tip_color">
@@ -388,5 +362,4 @@
 		<item>@string/backup_to_network</item>
 	</string-array>
 
-	<string name="all_version">All Version</string>
 </resources>

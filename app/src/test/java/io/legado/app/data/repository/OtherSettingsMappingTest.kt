@@ -3,25 +3,16 @@ package io.legado.app.data.repository
 import io.legado.app.constant.PreferKey
 import io.legado.app.domain.model.settings.OtherSettings
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OtherSettingsMappingTest {
 
     @Test
-    fun `其他设置 27 键写读映射逐字段对应`() {
+    fun `其他设置 24 键写读映射逐字段对应`() {
         otherMappingSamples().forEach { expected ->
             assertEquals(expected.expectedPrefMap(), expected.toPrefMap())
             assertEquals(expected, expected.expectedPrefMap().toTestPreferences().toOtherSettings())
         }
-    }
-
-    @Test
-    fun `空偏好默认启动检查更新并走自动更新源`() {
-        val settings = emptyMap<String, Any?>().toTestPreferences().toOtherSettings()
-
-        assertTrue(settings.autoCheckUpdateOnStart)
-        assertEquals("auto", settings.updateEndpoint)
     }
 
     @Test
@@ -39,7 +30,6 @@ class OtherSettingsMappingTest {
 
 private fun otherMappingSamples(): List<OtherSettings> {
     val base = OtherSettings(
-        updateToVariant = "beta",
         defaultBookTreeUri = "content://books",
         sourceEditMaxLine = 123,
         webPort = 4321,
@@ -47,8 +37,6 @@ private fun otherMappingSamples(): List<OtherSettings> {
     )
     return listOf(
         base,
-        base.copy(updateEndpoint = "mirror"),
-        base.copy(autoCheckUpdateOnStart = false),
         base.copy(webServiceAutoStart = true),
         base.copy(autoRefresh = true),
         base.copy(defaultToRead = true),
@@ -68,14 +56,11 @@ private fun otherMappingSamples(): List<OtherSettings> {
         base.copy(importKeepName = true),
         base.copy(importKeepGroup = true),
         base.copy(importKeepEnable = true),
-        base.copy(blockSourceBrowser = true),
+        base.copy(blockSourceBrowser = false),
     )
 }
 
 private fun OtherSettings.expectedPrefMap(): Map<String, Any?> = mapOf(
-    PreferKey.updateToVariant to updateToVariant,
-    PreferKey.updateEndpoint to updateEndpoint,
-    PreferKey.autoCheckUpdateOnStart to autoCheckUpdateOnStart,
     PreferKey.webServiceAutoStart to webServiceAutoStart,
     PreferKey.autoRefresh to autoRefresh,
     PreferKey.defaultToRead to defaultToRead,

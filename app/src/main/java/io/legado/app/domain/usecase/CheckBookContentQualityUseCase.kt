@@ -5,6 +5,8 @@ import io.legado.app.domain.model.ContentQualityConfig
 import io.legado.app.domain.model.ContentQualityProgress
 import io.legado.app.domain.model.ContentQualityResult
 import io.legado.app.domain.model.ContentQualityStage
+import io.legado.app.help.source.NoSourceInteraction
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
@@ -16,10 +18,10 @@ class CheckBookContentQualityUseCase(
         books: List<SearchBook>,
         config: ContentQualityConfig,
         onProgress: suspend (ContentQualityProgress) -> Unit,
-    ): List<ContentQualityResult> {
+    ): List<ContentQualityResult> = withContext(NoSourceInteraction) {
         val results = ArrayList<ContentQualityResult>(books.size)
         books.forEachIndexed { index, book ->
-            coroutineContext.ensureActive()
+            ensureActive()
             onProgress(
                 ContentQualityProgress(
                     stage = ContentQualityStage.ChapterCount,
@@ -37,7 +39,7 @@ class CheckBookContentQualityUseCase(
                 totalBooks = books.size,
             )
         )
-        return results
+        results
     }
 
     private suspend fun checkBook(

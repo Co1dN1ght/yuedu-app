@@ -64,6 +64,7 @@ import io.legado.app.help.book.upKind
 import io.legado.app.help.book.updateTo
 import io.legado.app.help.config.LocalConfig
 import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.lib.webdav.ObjectNotFoundException
 import io.legado.app.model.AudioPlay
 import io.legado.app.model.BookCover
@@ -2048,14 +2049,16 @@ class BookInfoViewModel(
         val author = normalizeAuthorName(book.author)
         if (author.isBlank()) return null
         return try {
-            val books = WebBook.searchBookAwait(
-                bookSource = source,
-                key = author,
-                page = 1,
-                filter = { _, itemAuthor, _ ->
-                    normalizeAuthorName(itemAuthor) == author
-                },
-            )
+            val books = withContext(NoSourceInteraction) {
+                WebBook.searchBookAwait(
+                    bookSource = source,
+                    key = author,
+                    page = 1,
+                    filter = { _, itemAuthor, _ ->
+                        normalizeAuthorName(itemAuthor) == author
+                    },
+                )
+            }
             val currentName = book.name.trim()
             val filtered = books
                 .map { it.apply { releaseHtmlData() } }

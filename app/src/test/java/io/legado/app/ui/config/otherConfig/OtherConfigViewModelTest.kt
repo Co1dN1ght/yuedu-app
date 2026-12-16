@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -134,11 +135,11 @@ class OtherConfigViewModelTest {
         val viewModel = createViewModel(otherSettingsGateway = otherSettingsGateway)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-        viewModel.onIntent(OtherConfigIntent.BlockSourceBrowserChanged(true))
+        viewModel.onIntent(OtherConfigIntent.BlockSourceBrowserChanged(false))
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-        assertTrue(otherSettingsGateway.currentSettings.blockSourceBrowser)
-        assertTrue(viewModel.uiState.value.blockSourceBrowser)
+        assertFalse(otherSettingsGateway.currentSettings.blockSourceBrowser)
+        assertFalse(viewModel.uiState.value.blockSourceBrowser)
     }
 
     private fun createViewModel(

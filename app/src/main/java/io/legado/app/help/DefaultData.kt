@@ -21,8 +21,7 @@ import splitties.init.appCtx
 object DefaultData {
 
     fun upVersion() {
-        // 只读判断，无副作用：是否有待迁移项不依赖 MainActivity 写入
-        // LocalConfig.versionCode 的时机，因此不受 Activity 启动顺序影响。
+        // 只读判断，无副作用：是否有待迁移项不依赖 Activity 启动顺序。
         if (!hasPendingMigration) {
             return
         }
@@ -139,7 +138,20 @@ object DefaultData {
         GSON.fromJsonArray<BookSource>(json).getOrThrow()
     }
 
+    /** 内置书源精简时移除的旧内置 URL，升级时只清理这些条目。 */
+    val removedBookSources: List<String> by lazy {
+        val json = String(
+            appCtx.assets.open("defaultData/bookSourcesRemoved.json")
+                .readBytes()
+        )
+        GSON.fromJsonArray<String>(json).getOrDefault(emptyList())
+    }
+
     fun importDefaultBookSources() {
+        val removedUrls = removedBookSources
+        if (removedUrls.isNotEmpty()) {
+            appDb.bookSourceDao.deleteByUrls(removedUrls)
+        }
         appDb.bookSourceDao.insert(*bookSources.toTypedArray())
     }
 

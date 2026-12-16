@@ -15,6 +15,7 @@ import io.legado.app.domain.gateway.ChangeSourceSettingsGateway
 import io.legado.app.domain.gateway.DownloadCacheSettingsGateway
 import io.legado.app.domain.model.BookSearchScope
 import io.legado.app.domain.usecase.CoverAlbumUseCase
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.MD5Utils
@@ -247,8 +248,10 @@ class ChangeCoverViewModel(
                 }.onStart {
                     setSearching(true)
                 }.mapParallelSafe(threadCount) { source ->
-                    withTimeout(60_000L) {
-                        search(source)
+                    withContext(NoSourceInteraction) {
+                        withTimeout(60_000L) {
+                            search(source)
+                        }
                     }
                 }.onCompletion {
                     setSearching(false)

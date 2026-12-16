@@ -530,9 +530,6 @@ internal fun ThemeSettings.toGatewayPrefMap(): Map<String, Any?> = mapOf(
 internal fun Preferences.toOtherSettings(): OtherSettings {
     val rawSourceEditMaxLine = compatDsInt(PreferKey.sourceEditMaxLine) ?: Int.MAX_VALUE
     return OtherSettings(
-        updateToVariant = compatDsString(PreferKey.updateToVariant) ?: "official_version",
-        updateEndpoint = compatDsString(PreferKey.updateEndpoint) ?: "auto",
-        autoCheckUpdateOnStart = compatDsBoolean(PreferKey.autoCheckUpdateOnStart) ?: true,
         webServiceAutoStart = compatDsBoolean(PreferKey.webServiceAutoStart) ?: false,
         autoRefresh = compatDsBoolean(PreferKey.autoRefresh) ?: false,
         defaultToRead = compatDsBoolean(PreferKey.defaultToRead) ?: false,
@@ -556,14 +553,11 @@ internal fun Preferences.toOtherSettings(): OtherSettings {
         importKeepGroup = compatDsBoolean(PreferKey.importKeepGroup) ?: false,
         importKeepEnable = compatDsBoolean(PreferKey.importKeepEnable) ?: false,
         fontSort = compatDsInt(PreferKey.fontSort) ?: 0,
-        blockSourceBrowser = compatDsBoolean(PreferKey.blockSourceBrowser) ?: false,
+        blockSourceBrowser = compatDsBoolean(PreferKey.blockSourceBrowser) ?: true,
     )
 }
 
 internal fun OtherSettings.toPrefMap(): Map<String, Any?> = mapOf(
-    PreferKey.updateToVariant to updateToVariant,
-    PreferKey.updateEndpoint to updateEndpoint,
-    PreferKey.autoCheckUpdateOnStart to autoCheckUpdateOnStart,
     PreferKey.webServiceAutoStart to webServiceAutoStart,
     PreferKey.autoRefresh to autoRefresh,
     PreferKey.defaultToRead to defaultToRead,

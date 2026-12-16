@@ -8,6 +8,7 @@ import io.legado.app.domain.gateway.BookSearchGateway
 import io.legado.app.domain.model.BookSearchScope
 import io.legado.app.domain.model.MatchMode
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.model.webBook.WebBook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 data class BookSearchRequest(
@@ -186,18 +188,20 @@ class SearchBooksUseCase(
             if (page > 1 && !supportsSearchPage) {
                 return SourceSearchResult.Found(emptyList())
             }
-            val books = withTimeout(60000L) {
-                WebBook.searchBookAwait(
-                    source,
-                    keyword,
-                    page,
-                    filter = { name, author, kind ->
-                        matchMode == MatchMode.DEFAULT ||
-                            name.contains(keyword, ignoreCase = true) ||
-                            author.contains(keyword, ignoreCase = true) ||
-                            kind?.contains(keyword, ignoreCase = true) == true
-                    }
-                )
+            val books = withContext(NoSourceInteraction) {
+                withTimeout(60000L) {
+                    WebBook.searchBookAwait(
+                        source,
+                        keyword,
+                        page,
+                        filter = { name, author, kind ->
+                            matchMode == MatchMode.DEFAULT ||
+                                name.contains(keyword, ignoreCase = true) ||
+                                author.contains(keyword, ignoreCase = true) ||
+                                kind?.contains(keyword, ignoreCase = true) == true
+                        }
+                    )
+                }
             }
             SourceSearchResult.Found(books, supportsSearchPage)
         } catch (exception: Throwable) {

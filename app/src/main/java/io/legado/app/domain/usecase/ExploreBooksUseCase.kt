@@ -3,6 +3,7 @@ package io.legado.app.domain.usecase
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.domain.gateway.ExploreBooksGateway
+import io.legado.app.help.source.NoSourceInteraction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,7 +24,7 @@ class ExploreBooksUseCase(
         args: String?,
         page: Int = 1,
         key: String? = null,
-    ): ExploreResult = withContext(Dispatchers.IO) {
+    ): ExploreResult = withContext(Dispatchers.IO + NoSourceInteraction) {
         val request = resolveRequest(sourceUrl, moduleUrl, args, key)
         val books = gateway.exploreBooks(request.source, request.url, page, key = key)
         if (books.isNotEmpty()) gateway.saveSearchBooks(books)
@@ -34,7 +35,7 @@ class ExploreBooksUseCase(
         sourceUrl: String,
         moduleUrl: String?,
         args: String?
-    ): List<SearchBook> = withContext(Dispatchers.IO) {
+    ): List<SearchBook> = withContext(Dispatchers.IO + NoSourceInteraction) {
         val request = resolveRequest(sourceUrl, moduleUrl, args)
         var books = gateway.exploreBooks(request.source, request.url, page = 1)
         var page = 1

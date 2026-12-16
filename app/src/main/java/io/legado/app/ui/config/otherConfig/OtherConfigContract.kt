@@ -8,9 +8,6 @@ import kotlinx.collections.immutable.persistentListOf
 @Stable
 data class OtherConfigUiState(
     val language: String = "auto",
-    val updateToVariant: String = "official_version",
-    val updateEndpoint: String = "auto",
-    val autoCheckUpdateOnStart: Boolean = true,
     val webServiceAutoStart: Boolean = false,
     val autoRefresh: Boolean = false,
     val defaultToRead: Boolean = false,
@@ -24,7 +21,7 @@ data class OtherConfigUiState(
     val autoClearExpired: Boolean = true,
     val showAddToShelfAlert: Boolean = true,
     val webServiceWakeLock: Boolean = false,
-    val blockSourceBrowser: Boolean = false,
+    val blockSourceBrowser: Boolean = true,
     val sourceEditMaxLine: Int = Int.MAX_VALUE,
     val webPort: Int = 1122,
     val processText: Boolean = true,
@@ -80,9 +77,6 @@ sealed interface OtherConfigOverlay {
 sealed interface OtherConfigIntent {
     data object RefreshBatteryStatus : OtherConfigIntent
     data class LanguageChanged(val value: String) : OtherConfigIntent
-    data class UpdateToVariantChanged(val value: String) : OtherConfigIntent
-    data class UpdateEndpointChanged(val value: String) : OtherConfigIntent
-    data class AutoCheckUpdateOnStartChanged(val value: Boolean) : OtherConfigIntent
     data class WebServiceAutoStartChanged(val value: Boolean) : OtherConfigIntent
     data class AutoRefreshChanged(val value: Boolean) : OtherConfigIntent
     data class DefaultToReadChanged(val value: Boolean) : OtherConfigIntent

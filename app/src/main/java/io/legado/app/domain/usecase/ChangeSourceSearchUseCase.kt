@@ -11,6 +11,7 @@ import io.legado.app.domain.model.settings.ChangeSourceSettings
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.book.releaseHtmlData
+import io.legado.app.help.source.NoSourceInteraction
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.model.webBook.WebBook
 import io.legado.app.ui.book.changesource.ObservableSourceConfig
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 sealed interface ChangeSourceSearchEvent {
@@ -78,12 +80,14 @@ class ChangeSourceSearchUseCase(
             .flatMapMerge(concurrency) { source ->
                 flow {
                     val books = try {
-                        withTimeout(60000L) {
-                            searchSource(
-                                source, name, author, oldBook, fromReadBookActivity,
-                                contentProcessor,
-                                settings,
-                            )
+                        withContext(NoSourceInteraction) {
+                            withTimeout(60000L) {
+                                searchSource(
+                                    source, name, author, oldBook, fromReadBookActivity,
+                                    contentProcessor,
+                                    settings,
+                                )
+                            }
                         }
                     } catch (_: Throwable) {
                         currentCoroutineContext().ensureActive()
@@ -137,17 +141,19 @@ class ChangeSourceSearchUseCase(
             .flatMapMerge(concurrency) { searchBook ->
                 flow {
                     val loadedBook = try {
-                        gateway.getBookSource(searchBook.origin)?.let { source ->
-                            withTimeout(60000L) {
-                                loadBookInfo(
-                                    source = source,
-                                    book = searchBook.toBook(),
-                                    loadToc = settings.loadToc,
-                                    loadWordCount = settings.loadWordCount,
-                                    oldBook = oldBook,
-                                    fromReadBookActivity = fromReadBookActivity,
-                                    contentProcessor = contentProcessor,
-                                )
+                        withContext(NoSourceInteraction) {
+                            gateway.getBookSource(searchBook.origin)?.let { source ->
+                                withTimeout(60000L) {
+                                    loadBookInfo(
+                                        source = source,
+                                        book = searchBook.toBook(),
+                                        loadToc = settings.loadToc,
+                                        loadWordCount = settings.loadWordCount,
+                                        oldBook = oldBook,
+                                        fromReadBookActivity = fromReadBookActivity,
+                                        contentProcessor = contentProcessor,
+                                    )
+                                }
                             }
                         }
                     } catch (_: Throwable) {

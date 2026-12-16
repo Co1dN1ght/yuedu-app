@@ -6,6 +6,7 @@ import androidx.annotation.Keep
 import androidx.core.net.toUri
 import com.script.rhino.rhinoContext
 import com.script.rhino.rhinoContextOrNull
+import io.legado.app.R
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppConst.dateFormat
 import io.legado.app.constant.AppLog
@@ -25,6 +26,7 @@ import io.legado.app.help.http.CookieManager.cookieJarHeader
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.SSLHelper
 import io.legado.app.help.http.StrResponse
+import io.legado.app.help.source.NoSourceInteractionKey
 import io.legado.app.help.source.SourceVerificationHelp
 import io.legado.app.help.source.getSourceType
 import io.legado.app.model.Debug
@@ -341,7 +343,9 @@ interface JsExtensions : JsEncodeUtils {
 
     fun startBrowser(url: String, title: String, html: String?) {
         rhinoContext.ensureActive()
-        SourceVerificationHelp.startBrowser(getSource(), url, title, html = html)
+        SourceVerificationHelp.startBrowser(
+            getSource(), url, title, html = html, coroutineContext = context
+        )
     }
 
     /**
@@ -363,7 +367,7 @@ interface JsExtensions : JsEncodeUtils {
     ): StrResponse {
         rhinoContext.ensureActive()
         val pair = SourceVerificationHelp.getVerificationResult(
-            getSource(), url, title, true, refetchAfterSuccess, html
+            getSource(), url, title, true, refetchAfterSuccess, html, context
         )
         val (url2, body) = pair
         return StrResponse(url2.ifEmpty { url }, body)
@@ -374,7 +378,9 @@ interface JsExtensions : JsEncodeUtils {
      */
     fun getVerificationCode(imageUrl: String): String {
         rhinoContext.ensureActive()
-        return SourceVerificationHelp.getVerificationResult(getSource(), imageUrl, "", false).second
+        return SourceVerificationHelp.getVerificationResult(
+            getSource(), imageUrl, "", false, coroutineContext = context
+        ).second
     }
 
     /**
@@ -1111,6 +1117,7 @@ interface JsExtensions : JsEncodeUtils {
      */
     fun toast(msg: Any?) {
         rhinoContextOrNull?.ensureActive()
+        if (context[NoSourceInteractionKey] != null) return
         appCtx.toastForJs("${getSource()?.getTag()}: ${msg.toString()}")
     }
 
@@ -1119,6 +1126,7 @@ interface JsExtensions : JsEncodeUtils {
      */
     fun longToast(msg: Any?) {
         rhinoContextOrNull?.ensureActive()
+        if (context[NoSourceInteractionKey] != null) return
         appCtx.longToastForJs("${getSource()?.getTag()}: ${msg.toString()}")
     }
 
@@ -1168,6 +1176,9 @@ interface JsExtensions : JsEncodeUtils {
     fun openUrl(url: String, mimeType: String? = null) {
         require(url.length < 64 * 1024) { "openUrl parameter url too long" }
         rhinoContextOrNull?.ensureActive()
+        if (context[NoSourceInteractionKey] != null) {
+            throw NoStackTraceException(appCtx.getString(R.string.block_source_browser_error))
+        }
         if (url.startsWith("legado://") || url.startsWith("yuedu://")) {
             appCtx.startActivity<OnLineImportActivity> {
                 data = url.toUri()

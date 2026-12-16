@@ -298,6 +298,9 @@ interface BookSourceDao {
     @Query("delete from book_sources where bookSourceUrl = :key")
     fun delete(key: String)
 
+    @Query("delete from book_sources where bookSourceUrl in (:urls)")
+    fun deleteByUrls(urls: List<String>)
+
     @Transaction
     fun delete(bookSources: List<BookSourcePart>) {
         for (bs in bookSources) {
